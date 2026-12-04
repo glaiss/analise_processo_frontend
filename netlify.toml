@@ -3,19 +3,15 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  # API via proxy same-origin (resolvido no netlify.toml redirects)
+  # API via proxy same-origin. O redirect /api/* é gerado dinamicamente no
+  # deploy do GitHub Actions (a partir do secret CLOUDFRONT_URL), então o
+  # domínio do CloudFront não fica hardcoded aqui.
   # IMPORTANTE: remova API_URL do dashboard do Netlify se estiver definido lá
   API_URL = "/api"
 
-# Proxy da API: redireciona /api/* para o CloudFront (same-origin).
-# Isso resolve o bloqueio de third-party cookies no Safari/Brave.
-[[redirects]]
-  from = "/api/*"
-  to = "https://d14zpyywxthtph.cloudfront.net/analise-processos/:splat"
-  status = 200
-  force = true
-
-# SPA fallback: todas as rotas do Angular
+# SPA fallback: todas as rotas do Angular.
+# O proxy /api/* é gravado em dist/.../browser/_redirects pelo CI e, por ser
+# um arquivo _redirects, é processado antes deste netlify.toml.
 [[redirects]]
   from = "/*"
   to = "/index.html"

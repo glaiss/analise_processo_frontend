@@ -48,7 +48,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     env:
-      API_URL: ${{ secrets.CLOUDFRONT_URL }}
+      API_URL: /api
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -74,7 +74,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      API_URL: ${{ secrets.CLOUDFRONT_URL }}
+      API_URL: /api
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -110,7 +110,7 @@ jobs:
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     env:
-      API_URL: ${{ secrets.CLOUDFRONT_URL }}
+      API_URL: /api
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -132,6 +132,28 @@ jobs:
 
       - name: Build Project
         run: npm run build
+
+      - name: Generate Netlify _redirects (proxy dinâmico)
+        env:
+          CLOUDFRONT_URL: ${{ secrets.CLOUDFRONT_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFRONT_URL:-}" ]; then
+            echo "::error::CLOUDFRONT_URL não está definido; proxy da API não pode ser gerado."
+            exit 1
+          fi
+          base="${CLOUDFRONT_URL%/}"
+          case "$base" in
+            */analise-processos) ;;
+            *) base="${base}/analise-processos" ;;
+          esac
+          out="dist/analise_processo_frontend/browser/_redirects"
+          {
+            printf '/api/*  %s/:splat  200\n' "$base"
+            printf '/*      /index.html  200\n'
+          } > "$out"
+          echo "Conteúdo de $out:"
+          cat "$out"
 
       - name: Deploy to Netlify (com retry)
         env:
